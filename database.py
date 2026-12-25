@@ -1,10 +1,11 @@
+import os
 import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
 from typing import Generator
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "mindmate.db"
+DB_PATH = Path(os.environ.get("MINDMATE_DB_PATH", str(BASE_DIR / "mindmate.db")))
 
 def get_db_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)

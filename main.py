@@ -224,6 +224,10 @@ class SettingsUpdateRequest(BaseModel):
     reporting_window_days: int = 30
     checkin_frequency_days: int = 7
 
+class StartAdaptiveCheckinRequest(BaseModel):
+    student_id: Optional[int] = None
+    teacher_pin: Optional[str] = None
+
 class AdaptiveAnswerRequest(BaseModel):
     question_id: str
     answer: Any
@@ -1621,15 +1625,39 @@ def get_active_checkin_session(current_user: dict = Depends(require_student)):
             "disclaimer": DISCLAIMER_TEXT
         }
 
-@app.post("/api/checkins/start")
-def start_adaptive_checkin(current_user: dict = Depends(require_student)):
-    """Initializes a new adaptive check-in session with questions dynamically selected by the backend."""
-    with get_db() as conn:
-        cursor = conn.cursor()
+def _resolve_checkin_student(conn, current_user: dict, req: Optional[StartAdaptiveCheckinRequest] = None) -> dict:
+    """Resolve and authorize the target student for a student self check-in or teacher classroom check-in."""
+    cursor = conn.cursor()
+    role = current_user.get("role")
+    if role == "student":
         cursor.execute("SELECT * FROM students WHERE user_id = ? AND is_archived = 0", (current_user["id"],))
         student = cursor.fetchone()
         if not student:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not linked to this account.")
+        return dict(student)
+
+    if role == "teacher":
+        if not req or not req.student_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please select a student.")
+        if req.teacher_pin is not None and req.teacher_pin.strip() != current_user.get("check_in_pin", "1234"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid PIN.")
+        cursor.execute("SELECT * FROM students WHERE id = ? AND is_archived = 0", (req.student_id,))
+        student = cursor.fetchone()
+        if not student:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+        student_dict = dict(student)
+        check_student_record_access(current_user, student_dict)
+        return student_dict
+
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Student or Teacher role required.")
+
+@app.post("/api/checkins/start")
+def start_adaptive_checkin(req: Optional[StartAdaptiveCheckinRequest] = None,
+                           current_user: dict = Depends(get_current_user)):
+    """Initializes a new adaptive check-in session with questions dynamically selected by the backend."""
+    with get_db() as conn:
+        cursor = conn.cursor()
+        student = _resolve_checkin_student(conn, current_user, req)
 
         session_id = str(uuid.uuid4())
         now = _now()
@@ -1647,9 +1675,10 @@ def start_adaptive_checkin(current_user: dict = Depends(require_student)):
             VALUES (?, ?, 'in_progress', ?, '[]', '{}', '{}', '[]', ?)
         """, (session_id, student["id"], first_q["id"], now))
 
-        write_audit_log(conn, current_user["id"], current_user.get("username") or "",
+        actor_ident = current_user.get("username") or current_user.get("email") or ""
+        write_audit_log(conn, current_user["id"], actor_ident,
                         "START_ADAPTIVE_CHECKIN", "CHECKIN_SESSION", None,
-                        f"Student '{student['name']}' started adaptive check-in")
+                        f"Started adaptive check-in for student '{student['name']}'")
 
         opts = json.loads(first_q["options_json"])
         public_opts = [{"id": o["id"], "label": o["label"]} for o in opts]
@@ -1671,18 +1700,35 @@ def start_adaptive_checkin(current_user: dict = Depends(require_student)):
         }
 
 @app.post("/api/checkins/{session_id}/answer")
-def answer_adaptive_checkin(session_id: str, req: AdaptiveAnswerRequest, current_user: dict = Depends(require_student)):
+def answer_adaptive_checkin(session_id: str, req: AdaptiveAnswerRequest,
+                            current_user: dict = Depends(get_current_user)):
     """Receives student's answer, updates concern levels, and dynamically returns the next question or completion result."""
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT * FROM students WHERE user_id = ? AND is_archived = 0", (current_user["id"],))
-        student = cursor.fetchone()
-        if not student:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not linked to this account.")
+        role = current_user.get("role")
+        if role == "student":
+            cursor.execute("SELECT * FROM students WHERE user_id = ? AND is_archived = 0", (current_user["id"],))
+            st_row = cursor.fetchone()
+            if not st_row:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student profile not linked to this account.")
+            student = dict(st_row)
+            cursor.execute("SELECT * FROM check_in_sessions WHERE id = ? AND student_id = ? AND status = 'in_progress'",
+                           (session_id, student["id"]))
+            session = cursor.fetchone()
+        elif role == "teacher":
+            cursor.execute("SELECT * FROM check_in_sessions WHERE id = ? AND status = 'in_progress'", (session_id,))
+            session = cursor.fetchone()
+            if not session:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Active check-in session not found or already completed.")
+            cursor.execute("SELECT * FROM students WHERE id = ? AND is_archived = 0", (session["student_id"],))
+            st_row = cursor.fetchone()
+            if not st_row:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+            student = dict(st_row)
+            check_student_record_access(current_user, student)
+        else:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden: Student or Teacher role required.")
 
-        cursor.execute("SELECT * FROM check_in_sessions WHERE id = ? AND student_id = ? AND status = 'in_progress'",
-                       (session_id, student["id"]))
-        session = cursor.fetchone()
         if not session:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Active check-in session not found or already completed.")
 
@@ -1874,7 +1920,8 @@ def answer_adaptive_checkin(session_id: str, req: AdaptiveAnswerRequest, current
                 """, (student["id"], f"Well-being follow-up needed: {student['name']}",
                       f"Well-being indicator: {'; '.join(scoring_res['indicator_reasons'])}", now, now))
 
-            write_audit_log(conn, current_user["id"], current_user.get("username") or "",
+            actor_ident = current_user.get("username") or current_user.get("email") or ""
+            write_audit_log(conn, current_user["id"], actor_ident,
                             "COMPLETE_ADAPTIVE_CHECKIN", "CHECKIN", checkin_id,
                             f"Student '{student['name']}' completed adaptive check-in. Indicator: {scoring_res['wellbeing_indicator']}")
 

@@ -1574,21 +1574,44 @@ async function startStudentAdaptiveCheckIn() {
   }
 }
 
-function openClassroomCheckInLauncher() {
+async function openClassroomCheckInLauncher() {
   isClassroomDeviceSession = true;
   document.getElementById("checkin-teacher-pin").value = "";
-  document.getElementById("checkin-launch-error").style.display = "none";
+  const errEl = document.getElementById("checkin-launch-error");
+  errEl.style.display = "none";
 
-  // Populate student list for classroom device
   const sel = document.getElementById("checkin-student-select");
-  sel.innerHTML = teacherStudentsList.map(s =>
-    `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.class_name)}${s.roll_number ? ` • Roll ${s.roll_number}` : ''})</option>`
-  ).join("");
+  const launchBtn = document.getElementById("checkin-launch-btn");
+  sel.innerHTML = `<option value="">Loading students...</option>`;
+  if (launchBtn) launchBtn.disabled = true;
 
   document.getElementById("checkin-step-launch").style.display = "block";
   document.getElementById("checkin-step-questions").style.display = "none";
   document.getElementById("checkin-step-complete").style.display = "none";
   document.getElementById("checkin-overlay").style.display = "flex";
+
+  // Always fetch fresh assigned students so dropdown works even before visiting My Students tab
+  try {
+    teacherStudentsList = await apiFetch("/api/students");
+  } catch (err) {
+    errEl.textContent = err.message || "Could not load assigned students.";
+    errEl.style.display = "block";
+    sel.innerHTML = `<option value="">Failed to load students</option>`;
+    return;
+  }
+
+  if (!teacherStudentsList || teacherStudentsList.length === 0) {
+    sel.innerHTML = `<option value="">No students assigned to you yet</option>`;
+    errEl.textContent = "No students are currently assigned to this teacher.";
+    errEl.style.display = "block";
+    if (launchBtn) launchBtn.disabled = true;
+    return;
+  }
+
+  sel.innerHTML = `<option value="">-- Select a student --</option>` + teacherStudentsList.map(s =>
+    `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.class_name)}${s.roll_number ? ` • Roll ${s.roll_number}` : ''})</option>`
+  ).join("");
+  if (launchBtn) launchBtn.disabled = false;
 }
 
 async function startClassroomCheckInSession() {
@@ -1597,6 +1620,11 @@ async function startClassroomCheckInSession() {
   const errEl = document.getElementById("checkin-launch-error");
   errEl.style.display = "none";
 
+  if (!studentId) {
+    errEl.textContent = "Please select a student.";
+    errEl.style.display = "block";
+    return;
+  }
   if (!pin) {
     errEl.textContent = "Please enter your Teacher PIN.";
     errEl.style.display = "block";
@@ -1609,8 +1637,10 @@ async function startClassroomCheckInSession() {
       body: JSON.stringify({ pin })
     });
 
-    // Start checkin for student using teacher auth or token
-    const res = await apiFetch("/api/checkins/start", { method: "POST" });
+    const res = await apiFetch("/api/checkins/start", {
+      method: "POST",
+      body: JSON.stringify({ student_id: parseInt(studentId, 10), teacher_pin: pin })
+    });
     activeAdaptiveSessionId = res.session_id;
     currentQuestionData = res.question;
     selectedAdaptiveAnswers = [];
@@ -1786,15 +1816,21 @@ function finishCheckInSession() {
 }
 
 function exitCheckInOverlay() {
-  if (isClassroomDeviceSession) {
+  const inLauncherStep = document.getElementById("checkin-step-launch").style.display !== "none";
+  if (isClassroomDeviceSession && !inLauncherStep) {
     document.getElementById("prompt-exit-pin").value = "";
     document.getElementById("pin-prompt-error").style.display = "none";
     document.getElementById("modal-pin-prompt").style.display = "flex";
+    setTimeout(() => document.getElementById("prompt-exit-pin").focus(), 50);
   } else {
     document.getElementById("checkin-overlay").style.display = "none";
     activeAdaptiveSessionId = null;
     currentQuestionData = null;
-    loadStudentPortal();
+    if (isClassroomDeviceSession) {
+      loadTeacherDashboard();
+    } else {
+      loadStudentPortal();
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import os
 import pytest
 import sys
 from pathlib import Path
@@ -5,6 +6,8 @@ from fastapi import HTTPException
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import database
+import populate_questions
 from database import init_db, get_db
 from auth import (
     hash_password,
@@ -54,6 +57,7 @@ from main import (
     AssessmentCreateRequest,
     CheckinRequest,
     StudentSelfCheckinRequest,
+    StartAdaptiveCheckinRequest,
     AdaptiveAnswerRequest,
     ObservationCreateRequest,
     ObservationStatusRequest,
@@ -62,28 +66,18 @@ from main import (
 )
 
 @pytest.fixture(scope="module", autouse=True)
-def setup_clean_test_db():
+def setup_clean_test_db(tmp_path_factory):
+    # Isolate tests in a temporary SQLite database so mindmate.db is untouched
+    test_db = tmp_path_factory.mktemp("db") / "test_mindmate.db"
+    old_db_path = database.DB_PATH
+    old_pop_path = populate_questions.DB_PATH
+    database.DB_PATH = test_db
+    populate_questions.DB_PATH = test_db
     init_db()
-    def _clean():
-        with get_db() as conn:
-            cursor = conn.cursor()
-            cursor.execute("DELETE FROM audit_logs")
-            cursor.execute("DELETE FROM alerts")
-            cursor.execute("DELETE FROM observations")
-            cursor.execute("DELETE FROM recommendations")
-            cursor.execute("DELETE FROM check_in_sessions")
-            cursor.execute("DELETE FROM checkins")
-            cursor.execute("DELETE FROM assessments")
-            cursor.execute("DELETE FROM assignment_history")
-            cursor.execute("DELETE FROM students")
-            cursor.execute("DELETE FROM users")
-            try:
-                cursor.execute("DELETE FROM sqlite_sequence")
-            except Exception:
-                pass
-    _clean()
+    populate_questions.populate_database()
     yield
-    _clean()
+    database.DB_PATH = old_db_path
+    populate_questions.DB_PATH = old_pop_path
 
 def test_initial_admin_setup_and_login():
     # 1. Setup initial real admin
@@ -476,3 +470,57 @@ def test_teacher_follow_up_workflow():
             current_user=sarah_user
         )
         assert res["follow_up_status"] == new_status.lower().replace(" ", "_")
+
+def test_classroom_checkin_launched_by_teacher():
+    with get_db() as conn:
+        sarah_user = dict(conn.execute("SELECT * FROM users WHERE email='sarah.jenkins@school.edu'").fetchone())
+        sarah_user["role"] = "teacher"
+        maya_student = dict(conn.execute("SELECT * FROM students WHERE name='Maya Patel'").fetchone())
+        james_student = dict(conn.execute("SELECT * FROM students WHERE name='James Wilson'").fetchone())
+
+    # 1. Invalid PIN rejected
+    with pytest.raises(HTTPException) as exc_pin:
+        start_adaptive_checkin(
+            req=StartAdaptiveCheckinRequest(student_id=maya_student["id"], teacher_pin="9999"),
+            current_user=sarah_user
+        )
+    assert exc_pin.value.status_code == 400
+
+    # 2. Unassigned student (James Wilson in Class 10B) rejected with 403
+    with pytest.raises(HTTPException) as exc_unassigned:
+        start_adaptive_checkin(
+            req=StartAdaptiveCheckinRequest(student_id=james_student["id"], teacher_pin="4321"),
+            current_user=sarah_user
+        )
+    assert exc_unassigned.value.status_code == 403
+
+    # 3. Assigned student (Maya Patel) starts and completes classroom check-in cleanly
+    start_res = start_adaptive_checkin(
+        req=StartAdaptiveCheckinRequest(student_id=maya_student["id"], teacher_pin="4321"),
+        current_user=sarah_user
+    )
+    assert start_res["status"] == "in_progress"
+    session_id = start_res["session_id"]
+
+    current_q = start_res["question"]
+    steps = 0
+    res = start_res
+    while res.get("status") == "in_progress" and steps < 25:
+        steps += 1
+        opts = current_q.get("options", [])
+        res = answer_adaptive_checkin(
+            session_id=session_id,
+            req=AdaptiveAnswerRequest(
+                question_id=current_q["id"],
+                answer=opts[0]["id"] if opts else "fine",
+                preferred_not_to_answer=False,
+                note=""
+            ),
+            current_user=sarah_user
+        )
+        if res.get("status") == "completed":
+            break
+        current_q = res.get("question")
+
+    assert res.get("status") == "completed"
+    assert res.get("wellbeing_indicator") in ("Doing Well", "Moderate Concern")
