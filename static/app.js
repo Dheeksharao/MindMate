@@ -358,6 +358,11 @@ function logout() {
   currentUser = null;
   activeAdaptiveSessionId = null;
   currentQuestionData = null;
+  isClassroomDeviceSession = false;
+  const overlay = document.getElementById("checkin-overlay");
+  if (overlay) overlay.style.display = "none";
+  const pinModal = document.getElementById("modal-pin-prompt");
+  if (pinModal) pinModal.style.display = "none";
   document.getElementById("login-identifier").value = "";
   document.getElementById("login-password").value = "";
   navigate("login");
@@ -1817,7 +1822,7 @@ function finishCheckInSession() {
 
 function exitCheckInOverlay() {
   const inLauncherStep = document.getElementById("checkin-step-launch").style.display !== "none";
-  if (isClassroomDeviceSession && !inLauncherStep) {
+  if (isClassroomDeviceSession && !inLauncherStep && activeAdaptiveSessionId) {
     document.getElementById("prompt-exit-pin").value = "";
     document.getElementById("pin-prompt-error").style.display = "none";
     document.getElementById("modal-pin-prompt").style.display = "flex";
