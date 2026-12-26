@@ -196,3 +196,39 @@ def test_guidance_templates_and_disclaimer():
     assert "exam_stress" in GUIDANCE_TEMPLATES
     assert "sleep_difficulty" in GUIDANCE_TEMPLATES
     assert "skipped_breakfast" in GUIDANCE_TEMPLATES
+
+# ====================================================================
+# Tests for analytics.py (Academic & Well-being Progress Calculations)
+# ====================================================================
+from analytics import (
+    classify_academic_status,
+    score_to_wellbeing_pct,
+    classify_wellbeing_progress,
+    compute_student_academic_summary,
+    compute_student_wellbeing_summary,
+)
+
+def test_academic_status_thresholds():
+    assert classify_academic_status(None) == ("No data", "badge-neutral")
+    assert classify_academic_status(92.0) == ("Excellent", "badge-green")
+    assert classify_academic_status(75.0) == ("Good", "badge-blue")
+    assert classify_academic_status(58.0) == ("Average", "badge-amber")
+    assert classify_academic_status(42.0) == ("Needs Attention", "badge-coral")
+
+def test_wellbeing_progress_and_empty_data():
+    assert score_to_wellbeing_pct(None) is None
+    assert score_to_wellbeing_pct(3.6) == 72
+    assert classify_wellbeing_progress(None, None) == ("Not enough data", "badge-neutral", "neutral")
+    assert classify_wellbeing_progress(4.0, "Doing Well") == ("Positive", "badge-green", "green")
+    assert classify_wellbeing_progress(3.2, "Moderate Concern") == ("Moderate", "badge-blue", "blue")
+    assert classify_wellbeing_progress(2.1, "Needs Attention") == ("Needs Support", "badge-orange", "orange")
+
+    empty_wb = compute_student_wellbeing_summary([], {"reason": ""}, [], [])
+    assert empty_wb["has_data"] is False
+    assert empty_wb["wellbeing_pct"] is None
+    assert empty_wb["wellbeing_status"] == "Not enough data"
+
+    empty_acad = compute_student_academic_summary([], [], [])
+    assert empty_acad["overall_avg"] is None
+    assert empty_acad["academic_status"] == "No data"
+    assert empty_acad["attendance_pct"] is None

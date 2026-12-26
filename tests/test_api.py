@@ -45,6 +45,11 @@ from main import (
     update_student_followup_status,
     update_alert_status,
     get_dashboard,
+    get_teacher_analytics,
+    record_attendance,
+    get_teacher_reports,
+    get_teacher_settings,
+    update_teacher_settings,
     SetupAdminRequest,
     LoginRequest,
     ChangePasswordRequest,
@@ -55,6 +60,8 @@ from main import (
     StudentCreateRequest,
     BulkAssignRequest,
     AssessmentCreateRequest,
+    AttendanceCreateRequest,
+    TeacherSettingsUpdateRequest,
     CheckinRequest,
     StudentSelfCheckinRequest,
     StartAdaptiveCheckinRequest,
@@ -524,3 +531,116 @@ def test_classroom_checkin_launched_by_teacher():
 
     assert res.get("status") == "completed"
     assert res.get("wellbeing_indicator") in ("Doing Well", "Moderate Concern")
+
+def test_teacher_analytics_academic_wellbeing_and_attendance():
+    with get_db() as conn:
+        sarah_user = dict(conn.execute("SELECT * FROM users WHERE email='sarah.jenkins@school.edu'").fetchone())
+        sarah_user["role"] = "teacher"
+        maya_student = dict(conn.execute("SELECT * FROM students WHERE name='Maya Patel'").fetchone())
+        james_student = dict(conn.execute("SELECT * FROM students WHERE name='James Wilson'").fetchone())
+
+    # 1. Invalid assessment score rejected
+    with pytest.raises(HTTPException) as exc_bad:
+        add_assessment(
+            AssessmentCreateRequest(
+                student_id=maya_student["id"], subject="DS", score=120, max_score=100,
+                date="2026-10-10", semester="Semester V"
+            ),
+            current_user=sarah_user
+        )
+    assert exc_bad.value.status_code == 400
+
+    # 2. Add assessments across semesters & subjects
+    add_assessment(
+        AssessmentCreateRequest(
+            student_id=maya_student["id"], subject="DS", score=72, max_score=100,
+            date="2026-08-15", semester="Semester IV", notes="Midterm"
+        ),
+        current_user=sarah_user
+    )
+    add_assessment(
+        AssessmentCreateRequest(
+            student_id=maya_student["id"], subject="OOPs", score=88, max_score=100,
+            date="2026-11-20", semester="Semester V", notes="Final"
+        ),
+        current_user=sarah_user
+    )
+
+    # 3. Record attendance & check 403 for unassigned student
+    att_res = record_attendance(
+        AttendanceCreateRequest(student_id=maya_student["id"], date="2026-11-20", status="present", semester="Semester V"),
+        current_user=sarah_user
+    )
+    assert att_res["status"] == "present"
+    record_attendance(
+        AttendanceCreateRequest(student_id=maya_student["id"], date="2026-11-21", status="absent", semester="Semester V"),
+        current_user=sarah_user
+    )
+
+    with pytest.raises(HTTPException) as exc_att_403:
+        record_attendance(
+            AttendanceCreateRequest(student_id=james_student["id"], date="2026-11-20", status="present"),
+            current_user=sarah_user
+        )
+    assert exc_att_403.value.status_code == 403
+
+    # 4. Add academic remark
+    obs = create_student_observation(
+        student_id=maya_student["id"],
+        req=ObservationCreateRequest(
+            observation_text="Strong progress in OOPs lab exercises.",
+            follow_up_action="Encourage peer tutoring.",
+            status="resolved",
+            remark_type="academic"
+        ),
+        current_user=sarah_user
+    )
+    assert obs["remark_type"] == "academic"
+
+    # 5. Check Student Profile separated sections
+    profile = get_student_profile(student_id=maya_student["id"], current_user=sarah_user)
+    acad = profile["academic_profile"]
+    wb = profile["wellbeing_profile"]
+    assert acad["overall_avg"] == 80.0
+    assert acad["academic_status"] == "Good"
+    assert acad["previous_semester_avg"] == 72.0
+    assert acad["current_semester_avg"] == 88.0
+    assert acad["attendance_pct"] == 50.0
+    assert len(acad["academic_remarks"]) >= 1
+    assert wb["has_data"] is True
+    assert 0 <= wb["wellbeing_pct"] <= 100
+
+    # 6. Check Teacher Analytics endpoint
+    analytics = get_teacher_analytics(class_name="Class 9A", current_user=sarah_user)
+    assert analytics["total_students"] >= 1
+    assert analytics["avg_academic_pct"] == 80.0
+    assert analytics["avg_wellbeing_pct"] is not None
+    assert len(analytics["subject_performance"]) == 2
+    assert len(analytics["monthly_attendance_trend"]) >= 1
+
+def test_teacher_reports_and_settings():
+    with get_db() as conn:
+        sarah_user = dict(conn.execute("SELECT * FROM users WHERE email='sarah.jenkins@school.edu'").fetchone())
+        sarah_user["role"] = "teacher"
+
+    rep = get_teacher_reports(current_user=sarah_user)
+    assert rep["teacher_name"] == "Sarah Jenkins"
+    assert len(rep["student_rows"]) >= 1
+
+    # Settings validation & update
+    with pytest.raises(HTTPException) as exc_pin:
+        update_teacher_settings(TeacherSettingsUpdateRequest(check_in_pin="12"), current_user=sarah_user)
+    assert exc_pin.value.status_code == 400
+
+    upd = update_teacher_settings(
+        TeacherSettingsUpdateRequest(check_in_pin="5678", academic_target_pct=75),
+        current_user=sarah_user
+    )
+    assert upd["success"] is True
+
+    with get_db() as conn:
+        sarah_refreshed = dict(conn.execute("SELECT * FROM users WHERE email='sarah.jenkins@school.edu'").fetchone())
+        sarah_refreshed["role"] = "teacher"
+    settings = get_teacher_settings(current_user=sarah_refreshed)
+    assert settings["check_in_pin"] == "5678"
+    assert settings["academic_target_pct"] == 75

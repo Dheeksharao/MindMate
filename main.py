@@ -44,6 +44,14 @@ from scoring_config import (
     DISCLAIMER_TEXT,
     GUIDANCE_TEMPLATES,
 )
+from analytics import (
+    compute_student_academic_summary,
+    compute_student_wellbeing_summary,
+    compute_teacher_analytics,
+    classify_academic_status,
+    classify_wellbeing_progress,
+    score_to_wellbeing_pct,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -164,6 +172,7 @@ class StudentCreateRequest(BaseModel):
     name: str
     class_name: str
     roll_number: str = ""
+    usn: str = ""
     guardian_name: str
     guardian_contact: str
     consent_given: bool = True
@@ -175,6 +184,7 @@ class StudentUpdateRequest(BaseModel):
     name: str
     class_name: str
     roll_number: str = ""
+    usn: str = ""
     guardian_name: str
     guardian_contact: str
     consent_given: bool = True
@@ -192,7 +202,18 @@ class AssessmentCreateRequest(BaseModel):
     score: float
     max_score: float = 100.0
     date: str
+    semester: str = "Current"
     notes: Optional[str] = ""
+
+class AttendanceCreateRequest(BaseModel):
+    student_id: int
+    date: str
+    status: str  # 'present', 'absent', 'excused'
+    semester: str = "Current"
+
+class TeacherSettingsUpdateRequest(BaseModel):
+    check_in_pin: Optional[str] = None
+    academic_target_pct: Optional[int] = None
 
 class CheckinRequest(BaseModel):
     student_id: int
@@ -218,6 +239,7 @@ class ObservationCreateRequest(BaseModel):
     observation_text: str
     follow_up_action: Optional[str] = ""
     status: str = "new"
+    remark_type: str = "wellbeing"  # 'wellbeing', 'academic', 'follow_up'
 
 class ObservationStatusRequest(BaseModel):
     status: str
@@ -548,7 +570,7 @@ def admin_list_students(current_user: dict = Depends(require_admin)):
     with get_db() as conn:
         cursor = conn.cursor()
         cursor.execute("""
-            SELECT s.id, s.name, s.class_name, s.roll_number, s.guardian_name, s.guardian_contact,
+            SELECT s.id, s.name, s.class_name, s.roll_number, s.usn, s.guardian_name, s.guardian_contact,
                    s.consent_given, s.is_archived, s.user_id, s.assigned_teacher_id,
                    s.created_at, s.updated_at,
                    u.email AS student_email, u.username AS student_username, u.is_active AS user_active,
@@ -583,13 +605,13 @@ def admin_create_student(req: StudentCreateRequest, current_user: dict = Depends
             user_id = cursor.lastrowid
 
         cursor.execute("""
-            INSERT INTO students (user_id, assigned_teacher_id, name, roll_number, class_name,
+            INSERT INTO students (user_id, assigned_teacher_id, name, roll_number, usn, class_name,
                                   guardian_name, guardian_contact, consent_given, is_archived,
                                   created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
         """, (user_id, req.assigned_teacher_id, req.name.strip(), req.roll_number.strip(),
-              req.class_name.strip(), req.guardian_name.strip(), req.guardian_contact.strip(),
-              1 if req.consent_given else 0, now, now))
+              req.usn.strip(), req.class_name.strip(), req.guardian_name.strip(),
+              req.guardian_contact.strip(), 1 if req.consent_given else 0, now, now))
         student_id = cursor.lastrowid
 
         # Log assignment history if teacher assigned
@@ -617,10 +639,10 @@ def admin_update_student(student_id: int, req: StudentUpdateRequest, current_use
 
         cursor.execute("""
             UPDATE students
-            SET name = ?, class_name = ?, roll_number = ?, guardian_name = ?, guardian_contact = ?,
+            SET name = ?, class_name = ?, roll_number = ?, usn = ?, guardian_name = ?, guardian_contact = ?,
                 consent_given = ?, assigned_teacher_id = ?, updated_at = ?
             WHERE id = ?
-        """, (req.name.strip(), req.class_name.strip(), req.roll_number.strip(),
+        """, (req.name.strip(), req.class_name.strip(), req.roll_number.strip(), req.usn.strip(),
               req.guardian_name.strip(), req.guardian_contact.strip(),
               1 if req.consent_given else 0, new_teacher, now, student_id))
 
@@ -1182,8 +1204,8 @@ def list_students(
             params.append(class_name)
 
         if query:
-            sql += " AND (s.name LIKE ? OR s.guardian_name LIKE ? OR s.roll_number LIKE ?)"
-            params.extend([f"%{query.strip()}%"] * 3)
+            sql += " AND (s.name LIKE ? OR s.guardian_name LIKE ? OR s.roll_number LIKE ? OR s.usn LIKE ?)"
+            params.extend([f"%{query.strip()}%"] * 4)
 
         sql += " ORDER BY s.class_name ASC, s.name ASC"
         cursor.execute(sql, params)
@@ -1193,13 +1215,50 @@ def list_students(
         for r in rows:
             st = dict(r)
             if current_user["role"] in ["teacher", "admin"]:
-                cursor.execute("SELECT score FROM checkins WHERE student_id = ? ORDER BY created_at ASC",
-                               (st["id"],))
-                scores = [row["score"] for row in cursor.fetchall()]
+                cursor.execute(
+                    "SELECT score, wellbeing_indicator, created_at FROM checkins WHERE student_id = ? ORDER BY created_at ASC",
+                    (st["id"],)
+                )
+                chk_rows = [dict(row) for row in cursor.fetchall()]
+                scores = [row["score"] for row in chk_rows]
                 sup = evaluate_support_level(scores)
                 st["support_level"] = sup["level"]
                 st["support_reason"] = sup["reason"]
                 st["badge_class"] = sup["badge_class"]
+
+                # Enriched academic, well-being %, and attendance fields
+                if chk_rows:
+                    latest_c = chk_rows[-1]
+                    wb_pct = score_to_wellbeing_pct(latest_c["score"])
+                    wb_status, wb_badge, wb_ring = classify_wellbeing_progress(
+                        latest_c["score"], latest_c.get("wellbeing_indicator") or None
+                    )
+                    st["wellbeing_pct"] = wb_pct
+                    st["wellbeing_status"] = wb_status
+                    st["wellbeing_badge"] = wb_badge
+                    st["wellbeing_ring"] = wb_ring
+                else:
+                    st["wellbeing_pct"] = None
+                    st["wellbeing_status"] = "Not enough data"
+                    st["wellbeing_badge"] = "badge-neutral"
+                    st["wellbeing_ring"] = "neutral"
+
+                cursor.execute("SELECT score, max_score, date FROM assessments WHERE student_id = ?", (st["id"],))
+                a_rows = [dict(row) for row in cursor.fetchall()]
+                valid_a = [a for a in a_rows if a.get("max_score") and float(a["max_score"]) > 0]
+                acad_avg = round(
+                    sum((float(a["score"]) / float(a["max_score"])) * 100.0 for a in valid_a) / len(valid_a), 1
+                ) if valid_a else None
+                acad_status, acad_badge = classify_academic_status(acad_avg)
+                st["academic_avg"] = acad_avg
+                st["academic_status"] = acad_status
+                st["academic_badge"] = acad_badge
+
+                att_rows = cursor.execute("SELECT status FROM attendance WHERE student_id = ?", (st["id"],)).fetchall()
+                st["attendance_pct"] = round(
+                    (sum(1 for x in att_rows if x["status"] == "present") / len(att_rows)) * 100.0, 1
+                ) if att_rows else None
+                st["usn_display"] = (st.get("usn") or "").strip() or (st.get("roll_number") or "").strip() or "—"
             result.append(st)
         return result
 
@@ -1251,6 +1310,7 @@ def get_student_profile(student_id: int, current_user: dict = Depends(get_curren
                 "focus": c["focus"],
                 "belonging": c["belonging"],
                 "score": c["score"],
+                "wellbeing_indicator": c.get("wellbeing_indicator") or "",
                 "note": decrypt_note(c["encrypted_note"]),
                 "created_at": c["created_at"],
             })
@@ -1268,6 +1328,9 @@ def get_student_profile(student_id: int, current_user: dict = Depends(get_curren
         """, (student_id,))
         observations = [dict(r) for r in cursor.fetchall()]
 
+        cursor.execute("SELECT * FROM attendance WHERE student_id = ? ORDER BY date DESC, id DESC", (student_id,))
+        attendance_rows = [dict(r) for r in cursor.fetchall()]
+
         # Privacy filtering for student role:
         # Students must NOT see internal labels such as "Needs Attention", teacher notes, or follow-up flags.
         if current_user["role"] == "student":
@@ -1276,6 +1339,7 @@ def get_student_profile(student_id: int, current_user: dict = Depends(get_curren
                     "id": student_dict["id"],
                     "name": student_dict["name"],
                     "roll_number": student_dict.get("roll_number", ""),
+                    "usn": student_dict.get("usn", ""),
                     "class_name": student_dict["class_name"],
                     "teacher_name": student_dict.get("teacher_name", "")
                 },
@@ -1292,12 +1356,18 @@ def get_student_profile(student_id: int, current_user: dict = Depends(get_curren
                 "disclaimer": DISCLAIMER_TEXT,
             }
 
+        academic_profile = compute_student_academic_summary(assessments, attendance_rows, observations)
+        wellbeing_profile = compute_student_wellbeing_summary(checkins_out, support_info, recommendations, observations)
+
         return {
             "student": student_dict,
             "assessments": assessments,
+            "attendance": attendance_rows,
             "learning_gaps": learning_gaps,
             "checkins": checkins_out,
             "support_info": support_info,
+            "academic_profile": academic_profile,
+            "wellbeing_profile": wellbeing_profile,
             "recommendations": recommendations,
             "alerts": alerts,
             "observations": observations,
@@ -1328,13 +1398,13 @@ def teacher_create_student(req: StudentCreateRequest, current_user: dict = Depen
             user_id = cursor.lastrowid
 
         cursor.execute("""
-            INSERT INTO students (user_id, assigned_teacher_id, name, roll_number, class_name,
+            INSERT INTO students (user_id, assigned_teacher_id, name, roll_number, usn, class_name,
                                   guardian_name, guardian_contact, consent_given, is_archived,
                                   created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
         """, (user_id, assigned_teacher_id, req.name.strip(), req.roll_number.strip(),
-              req.class_name.strip(), req.guardian_name.strip(), req.guardian_contact.strip(),
-              1 if req.consent_given else 0, now, now))
+              req.usn.strip(), req.class_name.strip(), req.guardian_name.strip(),
+              req.guardian_contact.strip(), 1 if req.consent_given else 0, now, now))
         student_id = cursor.lastrowid
         write_audit_log(conn, current_user["id"], current_user.get("email", ""),
                         "CREATE_STUDENT", "STUDENT", student_id,
@@ -1351,11 +1421,11 @@ def update_student(student_id: int, req: StudentUpdateRequest, current_user: dic
         check_teacher_class_access(current_user, req.class_name)
         now = _now()
         cursor.execute("""
-            UPDATE students SET name = ?, class_name = ?, roll_number = ?, guardian_name = ?,
+            UPDATE students SET name = ?, class_name = ?, roll_number = ?, usn = ?, guardian_name = ?,
                                guardian_contact = ?, consent_given = ?, assigned_teacher_id = ?,
                                updated_at = ?
             WHERE id = ?
-        """, (req.name.strip(), req.class_name.strip(), req.roll_number.strip(),
+        """, (req.name.strip(), req.class_name.strip(), req.roll_number.strip(), req.usn.strip(),
               req.guardian_name.strip(), req.guardian_contact.strip(),
               1 if req.consent_given else 0,
               req.assigned_teacher_id or student["assigned_teacher_id"],
@@ -1386,16 +1456,24 @@ def toggle_archive_student(student_id: int, current_user: dict = Depends(require
 
 @app.post("/api/assessments", status_code=status.HTTP_201_CREATED)
 def add_assessment(req: AssessmentCreateRequest, current_user: dict = Depends(require_teacher_or_admin)):
+    if req.max_score <= 0 or req.score < 0 or req.score > req.max_score:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Score must be between 0 and max_score, and max_score must be greater than 0."
+        )
+    if not req.subject.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Subject is required.")
     with get_db() as conn:
         cursor = conn.cursor()
         student = _get_student_or_404(cursor, req.student_id)
         check_student_record_access(current_user, student)
         now = _now()
+        semester_val = (req.semester or "Current").strip() or "Current"
         cursor.execute("""
-            INSERT INTO assessments (student_id, subject, score, max_score, date, notes, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO assessments (student_id, subject, score, max_score, date, semester, notes, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (req.student_id, req.subject.strip(), req.score, req.max_score,
-              req.date.strip(), req.notes or "", now))
+              req.date.strip(), semester_val, req.notes or "", now))
         assessment_id = cursor.lastrowid
         pct = round((req.score / req.max_score) * 100.0, 1)
         write_audit_log(conn, current_user["id"], current_user.get("email", ""),
@@ -1997,13 +2075,14 @@ def create_student_observation(student_id: int, req: ObservationCreateRequest,
         student = _get_student_or_404(cursor, student_id)
         check_student_record_access(current_user, student)
         obs_status = req.status if req.status in VALID_OBS_STATUSES else "new"
+        remark_type = req.remark_type if req.remark_type in ["wellbeing", "academic", "follow_up"] else "wellbeing"
         now = _now()
         cursor.execute("""
             INSERT INTO observations (student_id, teacher_id, observation_text,
-                                      follow_up_action, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                                      follow_up_action, status, remark_type, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (student_id, current_user["id"], req.observation_text.strip(),
-              (req.follow_up_action or "").strip(), obs_status, now, now))
+              (req.follow_up_action or "").strip(), obs_status, remark_type, now, now))
         obs_id = cursor.lastrowid
         write_audit_log(conn, current_user["id"], current_user.get("email", ""),
                         "RECORD_OBSERVATION", "OBSERVATION", obs_id,
@@ -2160,6 +2239,143 @@ def get_classes(current_user: dict = Depends(get_current_user)):
         else:
             classes = []
         return sorted(classes)
+
+# ─────────────────────────────────────────────
+#  Teacher Analytics, Attendance, Reports & Settings
+# ─────────────────────────────────────────────
+
+@app.get("/api/teacher/analytics")
+def get_teacher_analytics(
+    class_name: Optional[str] = None,
+    semester: Optional[str] = None,
+    month: Optional[str] = None,
+    current_user: dict = Depends(require_teacher)
+):
+    with get_db() as conn:
+        target_pct = float(_get_setting(conn, "academic_target_pct", "70") or "70")
+        return compute_teacher_analytics(
+            conn,
+            current_user,
+            class_filter=(class_name or "").strip(),
+            semester_filter=(semester or "").strip(),
+            month_filter=(month or "").strip(),
+            target_pct=target_pct,
+        )
+
+@app.post("/api/attendance", status_code=status.HTTP_201_CREATED)
+def record_attendance(req: AttendanceCreateRequest, current_user: dict = Depends(require_teacher_or_admin)):
+    status_val = req.status.strip().lower()
+    if status_val not in ("present", "absent", "excused"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Attendance status must be 'present', 'absent', or 'excused'."
+        )
+    date_clean = req.date.strip()
+    if len(date_clean) < 7:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Valid date (YYYY-MM-DD) is required.")
+    month_val = date_clean[:7]
+    sem_val = (req.semester or "Current").strip() or "Current"
+    with get_db() as conn:
+        cursor = conn.cursor()
+        student = _get_student_or_404(cursor, req.student_id)
+        check_student_record_access(current_user, student)
+        now = _now()
+        cursor.execute("""
+            INSERT INTO attendance (student_id, date, month, semester, status, recorded_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(student_id, date) DO UPDATE SET
+                status = excluded.status,
+                month = excluded.month,
+                semester = excluded.semester,
+                recorded_by = excluded.recorded_by
+        """, (req.student_id, date_clean, month_val, sem_val, status_val, current_user["id"], now))
+        write_audit_log(conn, current_user["id"], current_user.get("email", ""),
+                        "RECORD_ATTENDANCE", "STUDENT", req.student_id,
+                        f"Marked {student['name']} as '{status_val}' on {date_clean}")
+        return {"student_id": req.student_id, "date": date_clean, "month": month_val, "status": status_val}
+
+@app.get("/api/teacher/reports")
+def get_teacher_reports(
+    class_name: Optional[str] = None,
+    semester: Optional[str] = None,
+    month: Optional[str] = None,
+    current_user: dict = Depends(require_teacher)
+):
+    with get_db() as conn:
+        target_pct = float(_get_setting(conn, "academic_target_pct", "70") or "70")
+        analytics = compute_teacher_analytics(
+            conn,
+            current_user,
+            class_filter=(class_name or "").strip(),
+            semester_filter=(semester or "").strip(),
+            month_filter=(month or "").strip(),
+            target_pct=target_pct,
+        )
+        return {
+            "generated_at": _now(),
+            "teacher_name": current_user.get("full_name", ""),
+            "assigned_classes": current_user.get("assigned_classes", ""),
+            "summary": {
+                "total_students": analytics["total_students"],
+                "avg_academic_pct": analytics["avg_academic_pct"],
+                "avg_wellbeing_pct": analytics["avg_wellbeing_pct"],
+                "wellbeing_status": analytics["wellbeing_status"],
+                "students_requiring_attention_count": analytics["students_requiring_attention_count"],
+                "open_alerts_count": analytics["open_alerts_count"],
+            },
+            "student_rows": analytics["student_summaries"],
+            "subject_performance": analytics["subject_performance"],
+            "activity_history": analytics["activity_history"],
+            "disclaimer": DISCLAIMER_TEXT,
+        }
+
+@app.get("/api/teacher/settings")
+def get_teacher_settings(current_user: dict = Depends(require_teacher)):
+    with get_db() as conn:
+        target_pct = int(float(_get_setting(conn, "academic_target_pct", "70") or "70"))
+        sg_name = _get_setting(conn, "safeguarding_contact_name", "")
+        sg_phone = _get_setting(conn, "safeguarding_contact_phone", "")
+        sg_email = _get_setting(conn, "safeguarding_contact_email", "")
+        return {
+            "full_name": current_user.get("full_name", ""),
+            "email": current_user.get("email", ""),
+            "assigned_classes": current_user.get("assigned_classes", ""),
+            "check_in_pin": current_user.get("check_in_pin", "1234"),
+            "academic_target_pct": target_pct,
+            "safeguarding_contact": {
+                "name": sg_name,
+                "phone": sg_phone,
+                "email": sg_email,
+            },
+        }
+
+@app.put("/api/teacher/settings")
+def update_teacher_settings(req: TeacherSettingsUpdateRequest, current_user: dict = Depends(require_teacher)):
+    with get_db() as conn:
+        now = _now()
+        if req.check_in_pin is not None:
+            pin_clean = req.check_in_pin.strip()
+            if len(pin_clean) < 4 or len(pin_clean) > 6 or not pin_clean.isdigit():
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Classroom Check-In PIN must be 4 to 6 digits."
+                )
+            conn.execute("UPDATE users SET check_in_pin = ?, updated_at = ? WHERE id = ?",
+                         (pin_clean, now, current_user["id"]))
+        if req.academic_target_pct is not None:
+            if not (1 <= req.academic_target_pct <= 100):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Academic target percentage must be between 1 and 100."
+                )
+            conn.execute("""
+                INSERT INTO settings (key, value, updated_at) VALUES ('academic_target_pct', ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+            """, (str(req.academic_target_pct), now))
+        write_audit_log(conn, current_user["id"], current_user.get("email", ""),
+                        "UPDATE_TEACHER_SETTINGS", "USER", current_user["id"],
+                        "Teacher updated check-in PIN or academic target setting")
+        return {"success": True, "updated_at": now}
 
 # ─────────────────────────────────────────────
 #  Static Files & Frontend SPA

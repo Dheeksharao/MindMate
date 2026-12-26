@@ -4,59 +4,150 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MindMate – Student Well-being & Academic Support</title>
-  <link rel="stylesheet" href="/static/styles.css?v=20261225">
+  <link rel="stylesheet" href="/static/styles.css?v=20261226">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-
-  <!-- Top Navigation (Hidden during Login, Setup & Check-In Overlay) -->
-  <header class="navbar" id="main-nav" style="display: none;">
-    <a href="#" class="nav-brand" onclick="navigateHome()">
-      <div class="brand-icon">🌱</div>
+  <div class="app-layout" id="app-layout">
+    <!-- Left Sidebar (Teacher Support System) -->
+    <aside class="teacher-sidebar" id="teacher-sidebar" style="display: none;">
       <div>
-        <span>MindMate</span>
-        <div id="nav-portal-subtitle" style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">Educator Portal</div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-logo">🎓</div>
+          <div class="sidebar-brand-title">Student Teacher<br>Support System</div>
+        </div>
+        <ul class="sidebar-nav">
+          <li>
+            <a class="sidebar-link active" id="side-teacher-dash" onclick="navigate('teacher-dashboard'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">🏠 Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-students" onclick="navigate('teacher-students'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">👥 Students</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-academic" onclick="navigate('teacher-academic'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">📚 Academic Performance</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-wellbeing" onclick="navigate('teacher-wellbeing'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">💜 Mental Well-being</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-analytics" onclick="navigate('teacher-analytics'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">📊 Analytics</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-reports" onclick="navigate('teacher-reports'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">📄 Reports</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-alerts" onclick="navigate('teacher-alerts'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">🔔 Alerts</span>
+              <span id="sidebar-alert-badge" class="sidebar-badge-count" style="display: none;">0</span>
+            </a>
+          </li>
+          <li>
+            <a class="sidebar-link" id="side-teacher-settings" onclick="navigate('teacher-settings'); closeTeacherSidebarMobile();">
+              <span class="sidebar-link-main">⚙️ Settings</span>
+            </a>
+          </li>
+        </ul>
       </div>
-    </a>
 
-    <!-- Role-based navigation links -->
-    <nav>
-      <!-- Admin Links -->
-      <ul class="nav-links" id="nav-links-admin" style="display: none;">
-        <li><a class="nav-link" id="nav-admin-dash" onclick="navigate('admin-dashboard')">📊 Overview</a></li>
-        <li><a class="nav-link" id="nav-admin-teachers" onclick="navigate('admin-teachers')">👩‍🏫 Teachers</a></li>
-        <li><a class="nav-link" id="nav-admin-students" onclick="navigate('admin-students')">👥 Students</a></li>
-        <li><a class="nav-link" id="nav-admin-assignments" onclick="navigate('admin-assignments')">🔄 Assignments</a></li>
-        <li><a class="nav-link" id="nav-admin-settings" onclick="navigate('admin-settings')">⚙️ Settings</a></li>
-        <li><a class="nav-link" id="nav-admin-audit" onclick="navigate('admin-audit')">📜 Audit Logs</a></li>
-      </ul>
-
-      <!-- Teacher Links -->
-      <ul class="nav-links" id="nav-links-teacher" style="display: none;">
-        <li><a class="nav-link" id="nav-teacher-dash" onclick="navigate('teacher-dashboard')">📊 Dashboard</a></li>
-        <li><a class="nav-link" id="nav-teacher-students" onclick="navigate('teacher-students')">👥 My Students</a></li>
-        <li><a class="nav-link" id="nav-teacher-alerts" onclick="navigate('teacher-alerts')">🔔 Alerts <span id="nav-alert-badge" class="badge badge-coral" style="display:none; margin-left:4px;">0</span></a></li>
-        <li><a class="nav-link" onclick="openClassroomCheckInLauncher()" style="color: #c084fc;">✨ Classroom Check-In</a></li>
-      </ul>
-
-      <!-- Student Links -->
-      <ul class="nav-links" id="nav-links-student" style="display: none;">
-        <li><a class="nav-link" id="nav-student-dash" onclick="navigate('student-portal')">🌟 My Dashboard</a></li>
-        <li><a class="nav-link" onclick="startStudentAdaptiveCheckIn()" style="color: #34d399;">📝 Mental Health Check-In</a></li>
-      </ul>
-    </nav>
-
-    <!-- User Menu & Actions -->
-    <div class="nav-user">
-      <div class="user-badge" id="user-info-badge">
-        <span id="user-role-icon">👤</span>
-        <span id="user-name-display" style="font-weight: 500;">User</span>
-        <span id="user-role-badge" class="badge badge-neutral" style="font-size: 0.7rem;"></span>
+      <div>
+        <button type="button" class="btn btn-primary" style="width: 100%; font-size: 0.84rem; padding: 0.65rem;" onclick="openClassroomCheckInLauncher(); closeTeacherSidebarMobile();">
+          ✨ Classroom Check-In
+        </button>
+        <div class="sidebar-quote-card">
+          <span class="sidebar-quote-icon">💜</span>
+          <div class="sidebar-quote-text">Support. Monitor.<br>Encourage.</div>
+        </div>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="openChangePasswordModal()">🔑 Password</button>
-      <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
-    </div>
-  </header>
+    </aside>
+
+    <div class="app-content-area">
+      <!-- Top Navigation (Shown for Admin & Student) -->
+      <header class="navbar" id="main-nav" style="display: none;">
+        <a href="#" class="nav-brand" onclick="navigateHome()">
+          <div class="brand-icon">🌱</div>
+          <div>
+            <span>MindMate</span>
+            <div id="nav-portal-subtitle" style="font-size: 0.7rem; color: var(--text-muted); font-weight: normal;">Educator Portal</div>
+          </div>
+        </a>
+
+        <!-- Role-based navigation links -->
+        <nav>
+          <!-- Admin Links -->
+          <ul class="nav-links" id="nav-links-admin" style="display: none;">
+            <li><a class="nav-link" id="nav-admin-dash" onclick="navigate('admin-dashboard')">📊 Overview</a></li>
+            <li><a class="nav-link" id="nav-admin-teachers" onclick="navigate('admin-teachers')">👩‍🏫 Teachers</a></li>
+            <li><a class="nav-link" id="nav-admin-students" onclick="navigate('admin-students')">👥 Students</a></li>
+            <li><a class="nav-link" id="nav-admin-assignments" onclick="navigate('admin-assignments')">🔄 Assignments</a></li>
+            <li><a class="nav-link" id="nav-admin-settings" onclick="navigate('admin-settings')">⚙️ Settings</a></li>
+            <li><a class="nav-link" id="nav-admin-audit" onclick="navigate('admin-audit')">📜 Audit Logs</a></li>
+          </ul>
+
+          <!-- Teacher Links (Fallback hidden in sidebar mode) -->
+          <ul class="nav-links" id="nav-links-teacher" style="display: none;">
+            <li><a class="nav-link" id="nav-teacher-dash" onclick="navigate('teacher-dashboard')">📊 Dashboard</a></li>
+            <li><a class="nav-link" id="nav-teacher-students" onclick="navigate('teacher-students')">👥 My Students</a></li>
+            <li><a class="nav-link" id="nav-teacher-alerts" onclick="navigate('teacher-alerts')">🔔 Alerts <span id="nav-alert-badge" class="badge badge-coral" style="display:none; margin-left:4px;">0</span></a></li>
+            <li><a class="nav-link" onclick="openClassroomCheckInLauncher()" style="color: #c084fc;">✨ Classroom Check-In</a></li>
+          </ul>
+
+          <!-- Student Links -->
+          <ul class="nav-links" id="nav-links-student" style="display: none;">
+            <li><a class="nav-link" id="nav-student-dash" onclick="navigate('student-portal')">🌟 My Dashboard</a></li>
+            <li><a class="nav-link" onclick="startStudentAdaptiveCheckIn()" style="color: #34d399;">📝 Mental Health Check-In</a></li>
+          </ul>
+        </nav>
+
+        <!-- User Menu & Actions -->
+        <div class="nav-user">
+          <div class="user-badge" id="user-info-badge">
+            <span id="user-role-icon">👤</span>
+            <span id="user-name-display" style="font-weight: 500;">User</span>
+            <span id="user-role-badge" class="badge badge-neutral" style="font-size: 0.7rem;"></span>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="openChangePasswordModal()">🔑 Password</button>
+          <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </header>
+
+      <!-- Teacher Top Greeting & Filter Header -->
+      <header class="teacher-topbar" id="teacher-topbar" style="display: none;">
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <button type="button" class="teacher-mobile-menu-btn" onclick="toggleTeacherSidebarMobile()">☰</button>
+          <div>
+            <h1 class="teacher-welcome-title">Welcome, <span class="teacher-welcome-name" id="teacher-topbar-name">Teacher</span>!</h1>
+            <p class="teacher-welcome-sub">Here's an overview of your class performance and student well-being.</p>
+          </div>
+        </div>
+        <div class="teacher-topbar-controls">
+          <div class="filter-pill-wrap">
+            <span>Class:</span>
+            <select id="teacher-global-class-filter" class="filter-pill-select" onchange="onTeacherGlobalFilterChange()">
+              <option value="">All Classes</option>
+            </select>
+          </div>
+          <div class="filter-pill-wrap">
+            <span>📅 Semester:</span>
+            <select id="teacher-global-semester-filter" class="filter-pill-select" onchange="onTeacherGlobalFilterChange()">
+              <option value="">All</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openChangePasswordModal()">🔑 Password</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+        </div>
+      </header>
 
   <!-- Main Container -->
   <main class="container">
@@ -454,131 +545,182 @@
 
     <!-- 3. TEACHER SECTION -->
 
-    <!-- 3a. Teacher Dashboard -->
+    <!-- 3a. Teacher Dashboard (Modern Dual Academic & Mental Well-being View) -->
     <section id="view-teacher-dashboard" style="display: none;">
       <div id="teacher-dash-content">
-        <!-- Stats row -->
-        <div class="grid-cols-4">
-          <div class="stat-card">
-            <span class="stat-title">My Assigned Students</span>
-            <span class="stat-value" id="dash-total-students">0</span>
-            <span class="stat-subtitle" id="dash-classes-sub">Active in your care</span>
+        <!-- Row 1: 4 Gradient Summary KPI Cards -->
+        <div class="kpi-grid-4">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon-circle kpi-icon-blue">🎓</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Total Assigned Students</div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="dash-total-students">0</span>
+              </div>
+            </div>
           </div>
-          <div class="stat-card">
-            <span class="stat-title">Class Academic Average</span>
-            <span class="stat-value" id="dash-class-average">0%</span>
-            <span class="stat-subtitle">Across recorded marks</span>
+
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-icon-circle kpi-icon-teal">📈</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Avg Academic Score</div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="dash-class-average">—</span>
+                <span class="kpi-delta" id="dash-academic-delta"></span>
+              </div>
+            </div>
           </div>
-          <div class="stat-card">
-            <span class="stat-title">Open Alerts</span>
-            <span class="stat-value" id="dash-open-alerts" style="color: var(--status-coral);">0</span>
-            <span class="stat-subtitle">Requires teacher attention</span>
+
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-icon-circle kpi-icon-pink">💗</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Mental Well-being Avg</div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="dash-wellbeing-avg">—</span>
+                <span class="kpi-delta" id="dash-wellbeing-delta"></span>
+              </div>
+            </div>
           </div>
-          <div class="stat-card" style="justify-content: center; align-items: stretch; cursor: pointer;" onclick="openClassroomCheckInLauncher()">
-            <span class="stat-title">Classroom Check-In</span>
-            <button class="btn btn-primary" style="margin-top: 0.25rem;">✨ Launch Device Check-In</button>
-            <span class="stat-subtitle" style="text-align: center; margin-top: 0.35rem;">Protected by Teacher PIN</span>
+
+          <div class="kpi-card kpi-red" style="cursor: pointer;" onclick="document.getElementById('dash-attention-card').scrollIntoView({behavior: 'smooth'})">
+            <div class="kpi-icon-circle kpi-icon-red">⚠️</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Students Requiring Attention</div>
+              <div class="kpi-value-row">
+                <span class="kpi-value" id="dash-open-alerts">0</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Disclaimer -->
-        <div class="alert-box alert-info">
-          <span style="font-size: 1.2rem;">ℹ️</span>
+        <!-- Row 2: Academic Performance Doughnut & Mental Health Progress Gauge -->
+        <div class="dash-row-2">
+          <!-- Academic Performance Card -->
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <div class="dash-card-title">📊 Academic Performance</div>
+              <button type="button" class="dash-link-btn" onclick="navigate('teacher-academic')">View Details →</button>
+            </div>
+            <div id="dash-acad-empty" class="empty-state-box" style="display: none;">
+              Not enough academic assessment records yet.
+            </div>
+            <div id="dash-acad-content" class="acad-split">
+              <div class="donut-wrapper">
+                <canvas id="academicDistributionChart"></canvas>
+                <div class="donut-center-label">
+                  <div class="donut-center-value" id="dash-acad-donut-pct">—</div>
+                  <div class="donut-center-sub">Class Avg</div>
+                </div>
+              </div>
+              <div class="acad-legend-list">
+                <div class="acad-legend-item">
+                  <span class="acad-legend-left"><span class="legend-dot" style="background: #10b981;"></span> Excellent (90–100%)</span>
+                  <strong id="acad-pct-excellent">0%</strong>
+                </div>
+                <div class="acad-legend-item">
+                  <span class="acad-legend-left"><span class="legend-dot" style="background: #3b82f6;"></span> Good (70–89%)</span>
+                  <strong id="acad-pct-good">0%</strong>
+                </div>
+                <div class="acad-legend-item">
+                  <span class="acad-legend-left"><span class="legend-dot" style="background: #f59e0b;"></span> Average (50–69%)</span>
+                  <strong id="acad-pct-average">0%</strong>
+                </div>
+                <div class="acad-legend-item">
+                  <span class="acad-legend-left"><span class="legend-dot" style="background: #ef4444;"></span> Needs Attention (&lt;50%)</span>
+                  <strong id="acad-pct-attention">0%</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mental Health Progress Gauge Card -->
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <div class="dash-card-title">💜 Mental Health Progress</div>
+              <button type="button" class="dash-link-btn" onclick="navigate('teacher-wellbeing')">View Details →</button>
+            </div>
+            <div class="wb-split">
+              <div class="circular-gauge-wrap">
+                <svg class="circular-gauge-svg" viewBox="0 0 140 140">
+                  <circle class="circular-ring-track" cx="70" cy="70" r="56"></circle>
+                  <circle id="dash-wb-ring-circle" class="circular-ring-progress ring-neutral" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"></circle>
+                </svg>
+                <div class="circular-ring-center">
+                  <span class="circular-ring-emoji" id="dash-wb-ring-emoji">🌱</span>
+                  <span class="circular-ring-pct" id="dash-wb-ring-pct">—</span>
+                  <span class="circular-ring-status" id="dash-wb-ring-status">Not enough data</span>
+                </div>
+              </div>
+              <div class="wb-right-panel">
+                <div class="wb-speech-bubble" id="dash-wb-bubble">
+                  Not enough check-in records yet to calculate class well-being progress.
+                </div>
+                <div class="wb-sparkline-box">
+                  <canvas id="wellbeingTrendSparkline"></canvas>
+                </div>
+                <div id="dash-wb-spark-empty" style="font-size: 0.78rem; color: var(--text-dim); display: none; text-align: center;">
+                  Monthly trend appears as check-ins are recorded.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Students Requiring Attention Table & Subject-wise Performance Bar Chart -->
+        <div class="dash-row-2">
+          <!-- Students Requiring Attention Card -->
+          <div class="dash-card" id="dash-attention-card">
+            <div class="dash-card-header">
+              <div class="dash-card-title">👥 Students Requiring Attention <span class="badge badge-coral" id="attention-count-badge">0</span></div>
+              <button type="button" class="dash-link-btn" onclick="navigate('teacher-students')">View All →</button>
+            </div>
+            <div id="attention-list-empty" class="empty-state-box" style="display: none;">
+              No students are currently flagged for academic or well-being attention.
+            </div>
+            <div class="table-container" id="attention-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>USN / Roll</th>
+                    <th>Academic Status</th>
+                    <th>Mental Health</th>
+                    <th>Last Updated</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="attention-table-body">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subject-wise Performance Chart Card -->
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <div class="dash-card-title">📘 Subject-wise Performance</div>
+              <button type="button" class="dash-link-btn" onclick="navigate('teacher-academic')">View Details →</button>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+              <span><span style="color: #3b82f6;">●</span> Class Avg</span>
+              <span id="dash-target-legend">-- Target (70%)</span>
+            </div>
+            <div id="dash-subject-empty" class="empty-state-box" style="display: none;">
+              No subject marks recorded yet.
+            </div>
+            <div id="dash-subject-chart-wrap" style="height: 230px; position: relative;">
+              <canvas id="subjectPerformanceChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Non-diagnostic Safeguarding Banner -->
+        <div class="alert-box alert-info" style="margin-bottom: 0;">
+          <span style="font-size: 1.15rem;">ℹ️</span>
           <div>
-            <strong>Safeguarding & Well-being Notice:</strong>
+            <strong>Support & Screening Notice:</strong>
             <span>This tool does not diagnose. It helps teachers notice when a student might need a caring conversation.</span>
-          </div>
-        </div>
-
-        <!-- Well-Being Distribution Card (Fully Database-Driven) -->
-        <div class="card" id="card-wellbeing-distribution">
-          <div class="card-title">
-            <div>
-              <span>Well-Being Distribution</span>
-              <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;" id="dash-distribution-summary">
-                Based on 0 assigned students
-              </p>
-            </div>
-            <span class="badge badge-neutral" id="dash-distribution-pending">0 students pending check-in</span>
-          </div>
-
-          <div id="dash-distribution-empty" class="empty-state-box" style="display: none;">
-            No assessments completed yet.
-          </div>
-
-          <div id="dash-distribution-content" style="display: block;">
-            <div style="height: 220px; position: relative;">
-              <canvas id="wellbeingDistributionChart"></canvas>
-            </div>
-            <div style="display: flex; justify-content: space-around; margin-top: 1rem; font-size: 0.88rem; flex-wrap: wrap; gap: 0.5rem;">
-              <div id="dist-label-well"><span class="badge badge-green">Doing Well</span> <strong id="count-thriving">0</strong></div>
-              <div id="dist-label-moderate"><span class="badge badge-amber">Moderate Concern</span> <strong id="count-okay">0</strong></div>
-              <div id="dist-label-attention"><span class="badge badge-coral">Needs Attention</span> <strong id="count-support">0</strong></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Teaching and Learning Insights Card -->
-        <div class="card" id="card-teaching-insights">
-          <div class="card-title">
-            <div>
-              <span>Teaching & Learning Insights</span>
-              <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">
-                Real student feedback on pace, lesson clarity, participation, and subjects needing support
-              </p>
-            </div>
-          </div>
-
-          <div class="grid-cols-4" style="margin-bottom: 1rem;">
-            <div class="stat-card">
-              <span class="stat-title">Lesson Understanding</span>
-              <span class="stat-value" id="insight-understanding">—</span>
-              <span class="stat-subtitle">Average student clarity</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-title">Question Comfort</span>
-              <span class="stat-value" id="insight-participation">—</span>
-              <span class="stat-subtitle">Comfortable asking questions</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-title">Pace Feedback</span>
-              <span class="stat-value" id="insight-pace-headline" style="font-size: 1.3rem;">—</span>
-              <span class="stat-subtitle" id="insight-pace-sub">Teaching speed</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-title">Academic Support Asked</span>
-              <span class="stat-value" id="insight-support-count" style="color: var(--primary);">0</span>
-              <span class="stat-subtitle">Students requested help</span>
-            </div>
-          </div>
-
-          <div class="grid-cols-2" style="margin-bottom: 0;">
-            <div>
-              <h4 style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Subjects Flagged for Difficulty:</h4>
-              <div id="insight-difficult-subjects" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <span style="font-size: 0.85rem; color: var(--text-dim);">No specific subject difficulties flagged.</span>
-              </div>
-            </div>
-            <div>
-              <h4 style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Top Preferred Learning Methods:</h4>
-              <div id="insight-preferred-methods" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <span style="font-size: 0.85rem; color: var(--text-dim);">No learning preferences recorded yet.</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Attention List Card -->
-        <div class="card">
-          <div class="card-title">
-            <span>Students Requiring Attention & Follow-Up</span>
-            <span class="badge badge-coral" id="attention-count-badge">0 flagged</span>
-          </div>
-          <div id="attention-list-empty" class="empty-state-box" style="display: none;">
-            No students are currently flagged for extra attention.
-          </div>
-          <div id="attention-list-container" style="max-height: 380px; overflow-y: auto;">
-            <!-- Dynamically populated -->
           </div>
         </div>
       </div>
@@ -590,17 +732,16 @@
         <div class="card-title" style="flex-wrap: wrap; gap: 1rem;">
           <div>
             <h2>My Assigned Students</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted);">Manage academic assessments, observations, and well-being records</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">View academic performance, mental well-being progress, attendance, and observations</p>
           </div>
           <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-            <input type="text" id="teacher-student-search" class="form-control" placeholder="Search by name..." style="width: 220px;" oninput="filterTeacherStudents()">
+            <input type="text" id="teacher-student-search" class="form-control" placeholder="Search name, USN, roll..." style="width: 220px;" oninput="filterTeacherStudents()">
             <select id="teacher-class-filter" class="form-control" style="width: 140px;" onchange="filterTeacherStudents()">
               <option value="">All My Classes</option>
             </select>
             <label class="form-checkbox" style="font-size: 0.8rem; margin: 0 0.5rem;">
               <input type="checkbox" id="teacher-include-archived" onchange="filterTeacherStudents()"> Show Archived
             </label>
-            <button class="btn btn-primary" onclick="openTeacherAddStudentModal()">+ Add Student</button>
           </div>
         </div>
 
@@ -613,11 +754,11 @@
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Roll No.</th>
+                <th>USN / Roll</th>
                 <th>Class</th>
-                <th>Guardian Contact</th>
-                <th>Well-Being Indicator</th>
-                <th>Consent</th>
+                <th>Academic Status</th>
+                <th>Mental Well-being</th>
+                <th>Attendance</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -629,132 +770,512 @@
       </div>
     </section>
 
-    <!-- 3c. Student Profile View (Teacher & Admin) -->
-    <section id="view-student-profile" style="display: none;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
-        <button class="btn btn-outline btn-sm" onclick="returnFromStudentProfile()">← Back to Students</button>
-        <span style="font-size: 0.85rem; color: var(--text-muted);" id="profile-last-updated"></span>
+    <!-- 3b2. Academic Performance Dedicated View -->
+    <section id="view-teacher-academic" style="display: none;">
+      <div class="kpi-grid-4">
+        <div class="kpi-card kpi-teal">
+          <div class="kpi-icon-circle kpi-icon-teal">📈</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Class Academic Avg</div>
+            <div class="kpi-value" id="acad-page-avg">—</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-icon-circle kpi-icon-blue">🏆</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Excellent / Good</div>
+            <div class="kpi-value" id="acad-page-top">—</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-icon-circle kpi-icon-pink">🔄</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Previous vs Current</div>
+            <div class="kpi-value" id="acad-page-comparison" style="font-size: 1.25rem;">—</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-icon-circle kpi-icon-red">⚠️</div>
+          <div class="kpi-body">
+            <div class="kpi-label">Need Academic Help</div>
+            <div class="kpi-value" id="acad-page-attn-count">0</div>
+          </div>
+        </div>
       </div>
 
-      <!-- Banner -->
+      <div class="dash-row-2">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div class="dash-card-title">🎯 Academic Distribution Breakdown</div>
+          </div>
+          <div id="acad-page-donut-empty" class="empty-state-box" style="display: none;">Not enough assessment data yet.</div>
+          <div id="acad-page-donut-wrap" class="acad-split">
+            <div class="donut-wrapper">
+              <canvas id="academicPageDonutChart"></canvas>
+              <div class="donut-center-label">
+                <div class="donut-center-value" id="acad-page-donut-center">—</div>
+                <div class="donut-center-sub">Class Avg</div>
+              </div>
+            </div>
+            <div class="acad-legend-list" id="acad-page-legend"></div>
+          </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div class="dash-card-title">📘 Subject-wise Performance</div>
+          </div>
+          <div id="acad-page-subject-empty" class="empty-state-box" style="display: none;">No subject marks recorded yet.</div>
+          <div id="acad-page-subject-wrap" style="height: 220px; position: relative;">
+            <canvas id="academicPageSubjectChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <div class="dash-card-title">📋 Student Academic Status Directory</div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>USN / Roll</th>
+                <th>Class</th>
+                <th>Average %</th>
+                <th>Academic Status</th>
+                <th>Attendance</th>
+                <th>Profile</th>
+              </tr>
+            </thead>
+            <tbody id="acad-page-students-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3b3. Mental Well-being Dedicated View -->
+    <section id="view-teacher-wellbeing" style="display: none;">
+      <div class="alert-box alert-info">
+        <span style="font-size: 1.2rem;">ℹ️</span>
+        <div>
+          <strong>Well-being Screening Guide:</strong>
+          <span>This tool does not diagnose. It helps teachers notice when a student might need a caring conversation. Scores reflect recent self-reported check-ins across mood, stress, sleep, focus, and school belonging.</span>
+        </div>
+      </div>
+
+      <div class="dash-row-2">
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div class="dash-card-title">💜 Class Mental Well-being Gauge</div>
+          </div>
+          <div class="wb-split">
+            <div class="circular-gauge-wrap">
+              <svg class="circular-gauge-svg" viewBox="0 0 140 140">
+                <circle class="circular-ring-track" cx="70" cy="70" r="56"></circle>
+                <circle id="wb-page-ring-circle" class="circular-ring-progress ring-neutral" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"></circle>
+              </svg>
+              <div class="circular-ring-center">
+                <span class="circular-ring-emoji" id="wb-page-ring-emoji">🌱</span>
+                <span class="circular-ring-pct" id="wb-page-ring-pct">—</span>
+                <span class="circular-ring-status" id="wb-page-ring-status">Not enough data</span>
+              </div>
+            </div>
+            <div class="acad-legend-list">
+              <div class="acad-legend-item">
+                <span class="acad-legend-left"><span class="legend-dot" style="background: #10b981;"></span> Positive</span>
+                <strong id="wb-count-positive">0 (0%)</strong>
+              </div>
+              <div class="acad-legend-item">
+                <span class="acad-legend-left"><span class="legend-dot" style="background: #3b82f6;"></span> Moderate</span>
+                <strong id="wb-count-moderate">0 (0%)</strong>
+              </div>
+              <div class="acad-legend-item">
+                <span class="acad-legend-left"><span class="legend-dot" style="background: #f97316;"></span> Needs Support</span>
+                <strong id="wb-count-support">0 (0%)</strong>
+              </div>
+              <div class="acad-legend-item" style="border-top: 1px solid var(--border-color); padding-top: 0.5rem;">
+                <span style="color: var(--text-muted);">Check-in Coverage</span>
+                <strong id="wb-page-coverage">0 / 0 students</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-card">
+          <div class="dash-card-header">
+            <div class="dash-card-title">📈 Monthly Well-being Progress</div>
+          </div>
+          <div id="wb-page-trend-empty" class="empty-state-box" style="display: none;">Not enough check-in history yet.</div>
+          <div id="wb-page-trend-wrap" style="height: 220px; position: relative;">
+            <canvas id="wellbeingPageTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teaching & Learning Insights (Preserved) -->
+      <div class="card">
+        <div class="card-title">
+          <div>
+            <span>Teaching & Learning Insights</span>
+            <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">Real classroom experience feedback from student check-ins</p>
+          </div>
+        </div>
+        <div class="grid-cols-4" style="margin-bottom: 1rem;">
+          <div class="stat-card">
+            <span class="stat-title">Lesson Understanding</span>
+            <span class="stat-value" id="insight-understanding">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">Question Comfort</span>
+            <span class="stat-value" id="insight-participation">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">Pace Feedback</span>
+            <span class="stat-value" id="insight-pace-headline" style="font-size: 1.3rem;">—</span>
+            <span class="stat-subtitle" id="insight-pace-sub"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">Support Requests</span>
+            <span class="stat-value" id="insight-support-count" style="color: var(--primary);">0</span>
+          </div>
+        </div>
+        <div class="grid-cols-2" style="margin-bottom: 0;">
+          <div>
+            <h4 style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Subjects Flagged for Difficulty:</h4>
+            <div id="insight-difficult-subjects" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+          </div>
+          <div>
+            <h4 style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;">Top Preferred Learning Methods:</h4>
+            <div id="insight-preferred-methods" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <div class="dash-card-title">🧑‍🎓 Individual Student Well-being Status</div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>Class</th>
+                <th>Well-being Score</th>
+                <th>Category</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="wb-page-students-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3b4. Monthly Analytics View -->
+    <section id="view-teacher-analytics" style="display: none;">
+      <div class="card">
+        <div class="card-title" style="flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2>Monthly & Semester Analytics</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Filter academic progress, mental well-being trends, and attendance from live records</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            <select id="analytics-filter-class" class="form-control" style="width: 150px;" onchange="loadTeacherAnalyticsView()">
+              <option value="">All Classes</option>
+            </select>
+            <select id="analytics-filter-semester" class="form-control" style="width: 150px;" onchange="loadTeacherAnalyticsView()">
+              <option value="">All Semesters</option>
+            </select>
+            <select id="analytics-filter-month" class="form-control" style="width: 150px;" onchange="loadTeacherAnalyticsView()">
+              <option value="">All Months</option>
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetAnalyticsFilters()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-row-2">
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">📈 Academic Improvement Over Time</div></div>
+          <div id="analytics-acad-empty" class="empty-state-box" style="display: none;">Not enough assessment history yet.</div>
+          <div id="analytics-acad-wrap" style="height: 240px; position: relative;"><canvas id="analyticsAcademicTrendChart"></canvas></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">💜 Mental Well-being Trends</div></div>
+          <div id="analytics-wb-empty" class="empty-state-box" style="display: none;">Not enough check-in history yet.</div>
+          <div id="analytics-wb-wrap" style="height: 240px; position: relative;"><canvas id="analyticsWellbeingTrendChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="dash-row-2">
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">📘 Subject-wise Class Performance</div></div>
+          <div id="analytics-subj-empty" class="empty-state-box" style="display: none;">No subject records yet.</div>
+          <div id="analytics-subj-wrap" style="height: 240px; position: relative;"><canvas id="analyticsSubjectChart"></canvas></div>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-header"><div class="dash-card-title">📅 Monthly Attendance Trend</div></div>
+          <div id="analytics-att-empty" class="empty-state-box" style="display: none;">No attendance records yet.</div>
+          <div id="analytics-att-wrap" style="height: 240px; position: relative;"><canvas id="analyticsAttendanceChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <div class="dash-card-title">🕒 Recent Teacher Activity History</div>
+        </div>
+        <div id="analytics-activity-list" style="display: grid; gap: 0.65rem;"></div>
+      </div>
+    </section>
+
+    <!-- 3b5. Reports View -->
+    <section id="view-teacher-reports" style="display: none;">
+      <div class="card">
+        <div class="card-title" style="flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2>Class Progress & Support Reports</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Live summary of academic performance, well-being indicators, and attendance</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportTeacherReportCSV()">⬇️ Export CSV</button>
+          </div>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Student Name</th>
+                <th>USN / Roll</th>
+                <th>Class</th>
+                <th>Academic Avg</th>
+                <th>Academic Status</th>
+                <th>Well-being</th>
+                <th>Attendance</th>
+                <th>Profile</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-reports-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3b6. Teacher Settings View -->
+    <section id="view-teacher-settings" style="display: none;">
+      <div class="card" style="max-width: 680px; margin: 0 auto;">
+        <div class="card-title">
+          <div>
+            <h2>Educator Settings</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Configure your Classroom Check-In PIN and class academic benchmark</p>
+          </div>
+        </div>
+        <div id="teacher-settings-msg" class="alert-box alert-info" style="display: none;"></div>
+        <form onsubmit="handleSaveTeacherSettings(event)">
+          <div class="grid-cols-2">
+            <div class="form-group">
+              <label class="form-label">Classroom Check-In PIN (4–6 digits)</label>
+              <input type="text" id="teacher-set-pin" class="form-control" minlength="4" maxlength="6" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subject Target Benchmark (%)</label>
+              <input type="number" id="teacher-set-target" class="form-control" min="1" max="100" value="70" required>
+            </div>
+          </div>
+          <div class="alert-box alert-info" id="teacher-set-safeguarding-box" style="margin-top: 0.5rem;">
+            <span>🛡️</span>
+            <div id="teacher-set-safeguarding-info" style="font-size: 0.85rem;">School safeguarding contact details loaded from Admin settings.</div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem;">
+            <button type="button" class="btn btn-outline" onclick="openChangePasswordModal()">🔑 Change Account Password</button>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3c. Student Profile View (Teacher: Dual Academic & Mental Well-being Profile) -->
+    <section id="view-student-profile" style="display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+        <button class="btn btn-outline btn-sm" onclick="returnFromStudentProfile()">← Back to Students</button>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button class="btn btn-outline btn-sm" onclick="openAddMarkModal()">+ Record Mark</button>
+          <button class="btn btn-outline btn-sm" onclick="openAttendanceModal()">+ Mark Attendance</button>
+          <button class="btn btn-primary btn-sm" onclick="openAddObservationModal()">+ Add Remark / Observation</button>
+        </div>
+      </div>
+
+      <!-- Student Banner -->
       <div class="card" style="border-left: 4px solid var(--primary);">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
           <div>
-            <h1 id="profile-student-name" style="font-size: 1.6rem; margin-bottom: 0.25rem;">Student Name</h1>
-            <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <h1 id="profile-student-name" style="font-size: 1.6rem; margin-bottom: 0.35rem;">Student Name</h1>
+            <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
               <span id="profile-class-badge" class="badge badge-neutral">Class</span>
-              <span id="profile-roll-badge" class="badge badge-neutral">Roll: —</span>
+              <span id="profile-roll-badge" class="badge badge-neutral">USN / Roll: —</span>
               <span style="font-size: 0.85rem; color: var(--text-muted);" id="profile-guardian-info">Guardian: —</span>
               <span id="profile-consent-badge" class="badge badge-green">Consent Given</span>
               <span style="font-size: 0.85rem; color: var(--text-dim);" id="profile-teacher-assigned"></span>
             </div>
           </div>
           <div style="text-align: right;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem;">Well-Being Indicator</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.25rem;">Well-Being Status</div>
             <div id="profile-support-badge-container">
-              <span class="badge badge-green" id="profile-support-badge">Doing Well</span>
+              <span class="badge badge-neutral" id="profile-support-badge">Not enough data</span>
             </div>
-            <div id="profile-support-reason" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
-              —
-            </div>
+            <div id="profile-support-reason" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">—</div>
           </div>
         </div>
-
-        <div class="alert-box alert-info" style="margin-top: 1.25rem; margin-bottom: 0;">
-          <span style="font-size: 1.1rem;">ℹ️</span>
-          <span style="font-size: 0.85rem;">This tool does not diagnose. It helps teachers notice when a student might need a caring conversation.</span>
-        </div>
       </div>
 
-      <!-- Identified Learning Gaps & Recommendations -->
-      <div class="card">
-        <div class="card-title">
-          <span>Identified Learning Gaps</span>
-          <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">Rule: Score &lt;40% or &gt;15 pt drop</span>
-        </div>
-        <div id="profile-gaps-container" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
-          <!-- Dynamically populated -->
-        </div>
-
-        <div class="card-title" style="margin-top: 1rem;">
-          <span>Strength-Based Support Recommendations</span>
-        </div>
-        <div id="profile-recommendations-container" style="display: grid; gap: 0.75rem;">
-          <!-- Dynamically populated -->
-        </div>
-      </div>
-
-      <!-- Observations & Follow-ups Workflow -->
-      <div class="card">
-        <div class="card-title">
-          <div>
-            <span>Teacher Observations & Caring Follow-Up Workflow</span>
-            <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">Manage student follow-up status (New → Contacted → In Progress → Resolved)</p>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="openAddObservationModal()">+ Add Observation</button>
-        </div>
-
-        <div id="profile-observations-container" style="display: grid; gap: 0.75rem;">
-          <!-- Dynamically populated -->
-        </div>
-      </div>
-
-      <!-- Academic Subject Performance Chart -->
-      <div class="card">
-        <div class="card-title">
-          <span>Academic Subject Performance Trends</span>
+      <!-- SECTION A: ACADEMIC PROFILE -->
+      <div class="dash-card" style="margin-bottom: 1.5rem;">
+        <div class="dash-card-header">
+          <div class="dash-card-title">📚 Academic Profile</div>
           <button class="btn btn-primary btn-sm" onclick="openAddMarkModal()">+ Record Assessment Mark</button>
         </div>
-        <div style="height: 280px; position: relative;">
-          <canvas id="studentAcademicChart"></canvas>
+
+        <div class="kpi-grid-4">
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-icon-circle kpi-icon-teal">🎯</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Academic Avg</div>
+              <div class="kpi-value" id="profile-acad-avg">—</div>
+            </div>
+          </div>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon-circle kpi-icon-blue">📊</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Academic Status</div>
+              <div><span id="profile-acad-status" class="badge badge-neutral">No data</span></div>
+            </div>
+          </div>
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-icon-circle kpi-icon-pink">📅</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Attendance</div>
+              <div class="kpi-value" id="profile-attendance-pct">—</div>
+            </div>
+          </div>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon-circle kpi-icon-blue">🔄</div>
+            <div class="kpi-body">
+              <div class="kpi-label">Previous vs Current</div>
+              <div class="kpi-value" id="profile-sem-compare" style="font-size: 1.15rem;">—</div>
+            </div>
+          </div>
         </div>
 
-        <!-- Assessments Table -->
-        <div style="margin-top: 1.5rem;">
-          <h4 style="margin-bottom: 0.75rem; font-size: 0.95rem; color: var(--text-muted);">Assessment Records</h4>
+        <div class="grid-cols-2">
+          <div>
+            <h4 style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 0.65rem;">Academic Progress Graph</h4>
+            <div style="height: 240px; position: relative;">
+              <canvas id="studentAcademicChart"></canvas>
+            </div>
+          </div>
+          <div>
+            <h4 style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 0.65rem;">Learning Gaps & Teacher Academic Remarks</h4>
+            <div id="profile-gaps-container" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.9rem;"></div>
+            <div id="profile-academic-remarks" style="display: grid; gap: 0.55rem; max-height: 185px; overflow-y: auto;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.25rem;">
+          <h4 style="margin-bottom: 0.65rem; font-size: 0.92rem; color: var(--text-muted);">Subject-wise Marks</h4>
           <div class="table-container">
             <table>
               <thead>
                 <tr>
                   <th>Date</th>
+                  <th>Semester</th>
                   <th>Subject</th>
                   <th>Score</th>
                   <th>Percentage</th>
-                  <th>Assessment Notes</th>
+                  <th>Notes</th>
                 </tr>
               </thead>
-              <tbody id="profile-assessments-body">
-                <!-- Dynamically populated -->
-              </tbody>
+              <tbody id="profile-assessments-body"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- Confidential Well-being Check-in History -->
-      <div class="card">
-        <div class="card-title">
-          <span>Mental Health Check-In History</span>
-          <span style="font-size: 0.75rem; color: var(--text-dim);">🔒 Check-in notes encrypted with Fernet in database</span>
+      <!-- SECTION B: MENTAL WELL-BEING PROFILE -->
+      <div class="dash-card" style="margin-bottom: 1.5rem;">
+        <div class="dash-card-header">
+          <div class="dash-card-title">💜 Mental Well-being Profile</div>
+          <span style="font-size: 0.78rem; color: var(--text-dim);">🔒 Encrypted in database • Non-diagnostic indicator</span>
         </div>
-        <div class="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Indicator</th>
-                <th>Mood</th>
-                <th>Stress (Inv.)</th>
-                <th>Sleep</th>
-                <th>Focus</th>
-                <th>Belonging</th>
-                <th>Private Note</th>
-              </tr>
-            </thead>
-            <tbody id="profile-checkins-body">
-              <!-- Dynamically populated -->
-            </tbody>
-          </table>
+
+        <div class="alert-box alert-info" style="margin-bottom: 1.25rem;">
+          <span style="font-size: 1.1rem;">ℹ️</span>
+          <span style="font-size: 0.85rem;">This tool does not diagnose. It helps teachers notice when a student might need a caring conversation.</span>
+        </div>
+
+        <div class="grid-cols-2">
+          <div class="wb-split">
+            <div class="circular-gauge-wrap">
+              <svg class="circular-gauge-svg" viewBox="0 0 140 140">
+                <circle class="circular-ring-track" cx="70" cy="70" r="56"></circle>
+                <circle id="profile-wb-ring-circle" class="circular-ring-progress ring-neutral" cx="70" cy="70" r="56" stroke-dasharray="351.86" stroke-dashoffset="351.86"></circle>
+              </svg>
+              <div class="circular-ring-center">
+                <span class="circular-ring-emoji" id="profile-wb-ring-emoji">🌱</span>
+                <span class="circular-ring-pct" id="profile-wb-ring-pct">—</span>
+                <span class="circular-ring-status" id="profile-wb-ring-status">Not enough data</span>
+              </div>
+            </div>
+            <div class="wb-right-panel">
+              <div class="wb-speech-bubble" id="profile-wb-status-note">Not enough check-in data yet.</div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);" id="profile-wb-comparison">Previous check-in comparison: —</div>
+            </div>
+          </div>
+
+          <div>
+            <h4 style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 0.65rem;">Monthly Well-being Progress Graph</h4>
+            <div id="profile-wb-trend-empty" class="empty-state-box" style="display: none;">Not enough check-in records yet.</div>
+            <div id="profile-wb-trend-wrap" style="height: 200px; position: relative;">
+              <canvas id="studentWellbeingChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-cols-2" style="margin-top: 1.25rem;">
+          <div>
+            <h4 style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 0.65rem;">Student Support Requirements</h4>
+            <div id="profile-recommendations-container" style="display: grid; gap: 0.65rem;"></div>
+          </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+              <h4 style="font-size: 0.92rem; color: var(--text-muted);">Teacher Follow-up & Observation Records</h4>
+              <button class="btn btn-primary btn-sm" onclick="openAddObservationModal()">+ Add Observation</button>
+            </div>
+            <div id="profile-observations-container" style="display: grid; gap: 0.65rem; max-height: 260px; overflow-y: auto;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.25rem;">
+          <h4 style="margin-bottom: 0.65rem; font-size: 0.92rem; color: var(--text-muted);">Check-in History</h4>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Well-being Score</th>
+                  <th>Mood</th>
+                  <th>Stress (Inv.)</th>
+                  <th>Sleep</th>
+                  <th>Focus</th>
+                  <th>Belonging</th>
+                  <th>Private Note</th>
+                </tr>
+              </thead>
+              <tbody id="profile-checkins-body"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -864,6 +1385,8 @@
     </section>
 
   </main>
+    </div>
+  </div>
 
   <!-- 5. ADAPTIVE MENTAL HEALTH CHECK-IN FULLSCREEN OVERLAY -->
   <div id="checkin-overlay" class="checkin-overlay" style="display: none;">
@@ -1054,15 +1577,19 @@
           </div>
           <div class="grid-cols-2" style="margin-bottom: 0;">
             <div class="form-group">
+              <label class="form-label">USN / Student ID (Optional)</label>
+              <input type="text" id="admin-student-form-usn" class="form-control" placeholder="e.g. 4MW25CS012">
+            </div>
+            <div class="form-group">
               <label class="form-label">Class / Grade</label>
               <input type="text" id="admin-student-form-class" class="form-control" placeholder="e.g. Class 9A" required>
             </div>
-            <div class="form-group">
-              <label class="form-label">Primary Mentor Teacher</label>
-              <select id="admin-student-form-teacher" class="form-control">
-                <option value="">None (Unassigned)</option>
-              </select>
-            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Primary Mentor Teacher</label>
+            <select id="admin-student-form-teacher" class="form-control">
+              <option value="">None (Unassigned)</option>
+            </select>
           </div>
           <div class="grid-cols-2" style="margin-bottom: 0;">
             <div class="form-group">
@@ -1331,15 +1858,23 @@
   <div id="modal-observation" class="modal-backdrop" style="display: none;">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>Record Teacher Observation & Follow-Up</h3>
+        <h3>Record Teacher Remark / Observation</h3>
         <button class="btn btn-outline btn-sm" onclick="closeObservationModal()">✕</button>
       </div>
       <form onsubmit="saveObservation(event)">
         <div class="modal-body">
           <input type="hidden" id="obs-student-id">
           <div class="form-group">
-            <label class="form-label">Teacher Observation Notes</label>
-            <textarea id="obs-text" class="form-control" rows="3" placeholder="e.g. Student seemed hesitant during collaborative activities today..." required></textarea>
+            <label class="form-label">Record Type</label>
+            <select id="obs-remark-type" class="form-control">
+              <option value="wellbeing">Well-being Observation</option>
+              <option value="academic">Academic Remark</option>
+              <option value="follow_up">Follow-up Action Note</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Observation / Academic Remark Notes</label>
+            <textarea id="obs-text" class="form-control" rows="3" placeholder="e.g. Improved problem solving or seemed quiet during group work..." required></textarea>
           </div>
           <div class="form-group">
             <label class="form-label">Recommended Follow-up Action</label>
@@ -1357,7 +1892,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="closeObservationModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Observation</button>
+          <button type="submit" class="btn btn-primary">Save Record</button>
         </div>
       </form>
     </div>
@@ -1373,14 +1908,26 @@
       <form onsubmit="saveMark(event)">
         <div class="modal-body">
           <input type="hidden" id="mark-form-student-id">
-          <div class="form-group">
-            <label class="form-label">Subject</label>
-            <select id="mark-form-subject" class="form-control" required>
-              <option value="Mathematics">Mathematics</option>
-              <option value="Science">Science</option>
-              <option value="English">English</option>
-              <option value="History">History</option>
-            </select>
+          <div class="grid-cols-2" style="margin-bottom: 0;">
+            <div class="form-group">
+              <label class="form-label">Subject</label>
+              <input type="text" id="mark-form-subject" list="subject-suggestions" class="form-control" placeholder="e.g. DS, OOPs, Mathematics" required>
+              <datalist id="subject-suggestions">
+                <option value="DS"></option>
+                <option value="OOPs"></option>
+                <option value="DBMS"></option>
+                <option value="CN"></option>
+                <option value="Java"></option>
+                <option value="Mathematics"></option>
+                <option value="Science"></option>
+                <option value="English"></option>
+                <option value="History"></option>
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Semester / Term</label>
+              <input type="text" id="mark-form-semester" class="form-control" placeholder="e.g. Semester V" value="Current" required>
+            </div>
           </div>
           <div class="grid-cols-2" style="margin-bottom: 0;">
             <div class="form-group">
@@ -1398,12 +1945,47 @@
           </div>
           <div class="form-group">
             <label class="form-label">Assessment Title / Notes</label>
-            <input type="text" id="mark-form-notes" class="form-control" placeholder="e.g. Unit 3 Test">
+            <input type="text" id="mark-form-notes" class="form-control" placeholder="e.g. Internal Test 1">
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="closeAddMarkModal()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Mark Attendance -->
+  <div id="modal-attendance" class="modal-backdrop" style="display: none;">
+    <div class="modal-content" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3>Record Attendance</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeAttendanceModal()">✕</button>
+      </div>
+      <form onsubmit="saveAttendance(event)">
+        <div class="modal-body">
+          <input type="hidden" id="att-form-student-id">
+          <div class="form-group">
+            <label class="form-label">Date</label>
+            <input type="date" id="att-form-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="att-form-status" class="form-control" required>
+              <option value="present">Present</option>
+              <option value="absent">Absent</option>
+              <option value="excused">Excused</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Semester / Term</label>
+            <input type="text" id="att-form-semester" class="form-control" value="Current" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeAttendanceModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Attendance</button>
         </div>
       </form>
     </div>
@@ -1432,6 +2014,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=20261225"></script>
+  <script src="/static/app.js?v=20261226"></script>
 </body>
 </html>

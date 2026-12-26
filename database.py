@@ -57,6 +57,7 @@ def init_db():
             assigned_teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
             name TEXT NOT NULL,
             roll_number TEXT NOT NULL DEFAULT '',
+            usn TEXT NOT NULL DEFAULT '',
             class_name TEXT NOT NULL,
             guardian_name TEXT NOT NULL,
             guardian_contact TEXT NOT NULL,
@@ -76,8 +77,24 @@ def init_db():
             score REAL NOT NULL,
             max_score REAL NOT NULL DEFAULT 100.0,
             date TEXT NOT NULL,
+            semester TEXT NOT NULL DEFAULT 'Current',
             notes TEXT DEFAULT '',
             created_at TEXT NOT NULL
+        );
+        """)
+
+        # 3b. attendance
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS attendance (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+            date TEXT NOT NULL,
+            month TEXT NOT NULL,
+            semester TEXT NOT NULL DEFAULT 'Current',
+            status TEXT NOT NULL, -- 'present', 'absent', 'excused'
+            recorded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(student_id, date)
         );
         """)
 
@@ -122,6 +139,7 @@ def init_db():
             observation_text TEXT NOT NULL,
             follow_up_action TEXT DEFAULT '',
             status TEXT NOT NULL DEFAULT 'new',  -- 'new', 'contacted', 'in_progress', 'resolved'
+            remark_type TEXT NOT NULL DEFAULT 'wellbeing', -- 'wellbeing', 'academic', 'follow_up'
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
@@ -322,9 +340,18 @@ def init_db():
             cursor.execute("ALTER TABLE students ADD COLUMN assigned_teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL")
         if "roll_number" not in student_cols:
             cursor.execute("ALTER TABLE students ADD COLUMN roll_number TEXT NOT NULL DEFAULT ''")
+        if "usn" not in student_cols:
+            cursor.execute("ALTER TABLE students ADD COLUMN usn TEXT NOT NULL DEFAULT ''")
+
+        cursor.execute("PRAGMA table_info(assessments)")
+        ass_cols = [r["name"] for r in cursor.fetchall()]
+        if "semester" not in ass_cols:
+            cursor.execute("ALTER TABLE assessments ADD COLUMN semester TEXT NOT NULL DEFAULT 'Current'")
 
         cursor.execute("PRAGMA table_info(observations)")
         obs_cols = [r["name"] for r in cursor.fetchall()]
+        if "remark_type" not in obs_cols:
+            cursor.execute("ALTER TABLE observations ADD COLUMN remark_type TEXT NOT NULL DEFAULT 'wellbeing'")
         if "status" in obs_cols:
             # migrate old 'pending','in_progress','completed' to new statuses
             cursor.execute("UPDATE observations SET status = 'new' WHERE status = 'pending'")
@@ -357,6 +384,7 @@ def init_db():
             "safeguarding_contact_email": "",
             "reporting_window_days": "30",
             "checkin_frequency_days": "7",
+            "academic_target_pct": "70",
         }
         for k, v in default_settings.items():
             cursor.execute(
@@ -372,8 +400,12 @@ def init_db():
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_students_user_id ON students(user_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_students_teacher_id ON students(assigned_teacher_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_students_archived ON students(is_archived);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_students_usn ON students(usn);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_assessments_student ON assessments(student_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_assessments_student_subject ON assessments(student_id, subject);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_assessments_semester ON assessments(semester);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_attendance_student_month ON attendance(student_id, month);")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(date);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_checkins_student ON checkins(student_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_checkins_student_date ON checkins(student_id, created_at);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_alerts_student ON alerts(student_id);")
